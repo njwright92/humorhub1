@@ -9,7 +9,7 @@
   ],
   "overrides": {
     "uuid": "^11.1.1",
-    "postcss": "^8.5.32"
+    "postcss": "^8.5.35"
   },
   "scripts": {
     "dev": "next dev",
@@ -21,39 +21,39 @@
     "preview": "npm run format && npm run build && next start"
   },
   "dependencies": {
-    "@tanstack/react-virtual": "^3.14.23",
+    "@tanstack/react-virtual": "^3.15.4",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.0.0",
-    "@vis.gl/react-google-maps": "^1.10.1",
-    "firebase": "^13.1.0",
-    "firebase-admin": "^14.5.0",
-    "next": "^16.4.3",
+    "@vercel/speed-insights": "^2.1.1",
+    "@vis.gl/react-google-maps": "^1.10.2",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@tailwindcss/cli": "^4.3.3",
-    "@tailwindcss/postcss": "^4.3.3",
-    "@types/react": "^19.3.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^10.13.0",
-    "globals": "^17.13.0",
-    "lint-staged": "^17.6.0",
-    "postcss": "^8.5.32",
-    "prettier": "^3.9.10",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "lint-staged": "^17.7.0",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.76.0"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs}": "eslint --fix",
     "*.{json,css,md,mdx,html}": "prettier --write"
   },
   "allowScripts": {
-    "@parcel/watcher@2.5.1": true,
-    "@firebase/util@1.15.3": true,
+    "@parcel/watcher@2.6.0": true,
+    "@firebase/util@1.15.4": true,
     "protobufjs@7.6.6": true,
     "sharp@0.34.5": true
   }
