@@ -1,6 +1,7 @@
+import { Firestore } from "firebase-admin/firestore";
 import { initializeApp, getApps, cert, type App } from "firebase-admin/app";
 import { getAuth as getAdminAuth, type Auth } from "firebase-admin/auth";
-import { initializeFirestore, type Firestore } from "firebase-admin/firestore";
+import { GoogleAuth, JWT } from "google-auth-library";
 import {
   getStorage as getAdminStorage,
   type Storage,
@@ -11,6 +12,21 @@ let adminAuth: Auth | undefined;
 let adminDb: Firestore | undefined;
 let adminStorage: Storage | undefined;
 
+function getServiceAccount() {
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+
+  if (!projectId || !clientEmail || !privateKey) {
+    throw new Error(
+      "Missing Firebase Admin SDK environment variables. " +
+        "Please check FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY",
+    );
+  }
+
+  return { projectId, clientEmail, privateKey };
+}
+
 function getAdminApp(): App {
   if (adminApp) return adminApp;
 
@@ -20,23 +36,10 @@ function getAdminApp(): App {
     return adminApp;
   }
 
-  const projectId = process.env.FIREBASE_PROJECT_ID;
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY;
-
-  if (!projectId || !clientEmail || !privateKey) {
-    throw new Error(
-      "Missing Firebase Admin SDK environment variables. " +
-        "Please check FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY",
-    );
-  }
+  const serviceAccount = getServiceAccount();
 
   adminApp = initializeApp({
-    credential: cert({
-      projectId,
-      clientEmail,
-      privateKey: privateKey.replace(/\\n/g, "\n"),
-    }),
+    credential: cert(serviceAccount),
   });
 
   return adminApp;
@@ -50,9 +53,23 @@ export function getServerAuth(): Auth {
 
 export function getServerDb(): Firestore {
   if (adminDb) return adminDb;
-  adminDb = initializeFirestore(getAdminApp(), {
-    preferRest: true,
+
+  getAdminApp();
+  const { projectId, clientEmail, privateKey } = getServiceAccount();
+  const auth = new GoogleAuth({
+    authClient: new JWT({
+      email: clientEmail,
+      key: privateKey,
+      scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+    }),
   });
+
+  const firestoreSettings = {
+    projectId,
+    auth,
+    preferRest: true,
+  };
+  adminDb = new Firestore(firestoreSettings);
   return adminDb;
 }
 

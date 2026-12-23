@@ -10,6 +10,7 @@ const nextConfig = {
 
   experimental: {
     inlineCss: true,
+    agentUpgrade: false,
     optimizePackageImports: [
       "firebase",
       "firebase-admin",

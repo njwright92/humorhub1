@@ -97,7 +97,7 @@ export default function ProfileSidebar({
               <textarea
                 id="profile-bio"
                 name="bio"
-                className="input-amber-soft mt-1 resize-none text-sm"
+                className="input-amber-soft mt-1 resize-none text-sm text-stone-900"
                 rows={4}
                 value={form.bio}
                 onChange={(e) => setForm({ ...form, bio: e.target.value })}
@@ -123,7 +123,7 @@ export default function ProfileSidebar({
               {profile.name || "Anonymous Comic"}
             </h2>
             <div className="mx-auto mb-4 h-0.5 w-16 bg-amber-700" />
-            <p className="my-6 text-sm text-stone-600 italic">
+            <p className="my-6 text-stone-900 italic">
               {profile.bio ? `"${profile.bio}"` : "No bio set."}
             </p>
             <div className="mt-4 grid gap-3">

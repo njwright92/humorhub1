@@ -4,6 +4,20 @@ export type SessionInfo = {
   email?: string;
 };
 
+export async function createServerSession(idToken: string): Promise<void> {
+  const res = await fetch("/api/auth/session-login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ idToken }),
+  });
+  const data = (await res.json()) as { success?: boolean };
+
+  if (!res.ok || !data.success) {
+    throw new Error("Failed to create the server session.");
+  }
+}
+
 export async function getSession(): Promise<SessionInfo> {
   try {
     const res = await fetch("/api/auth/session", {

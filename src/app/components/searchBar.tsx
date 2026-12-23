@@ -345,7 +345,7 @@ export default function SearchBar({
             return !p;
           });
         }}
-        className="text-zinc-200 transition-transform hover:scale-110 hover:text-stone-700"
+        className="text-stone-900 transition-transform hover:scale-110"
         aria-label="Open search"
         aria-expanded={isOpen}
         aria-controls={POPOVER_ID}

@@ -33,7 +33,7 @@ export default function Home() {
         <div className={featureLeft}>
           <div>
             <h3 className="mb-1 text-xl">Looking for your next Mic?</h3>
-            <p className="text-stone-400">
+            <p className="text-stone-100">
               MicFinder connects comics, musicians and poets with open mics
               worldwide!
             </p>
@@ -66,7 +66,7 @@ export default function Home() {
         >
           <div className="md:col-start-2">
             <h3 className="mb-1 text-xl">Your Source for Fresh Headlines!</h3>
-            <p className="text-stone-400">
+            <p className="text-stone-100">
               Looking for something topical? Check out the Hub News for the
               latest updates!
             </p>
@@ -94,7 +94,7 @@ export default function Home() {
         >
           <div>
             <h3 className="mb-1 text-xl">Keep your calling card fresh.</h3>
-            <p className="text-stone-400">
+            <p className="text-stone-100">
               Update your avatar and save mics for easy access on the road.
             </p>
           </div>
@@ -115,7 +115,7 @@ export default function Home() {
         <Link href="/contact" className={featureRight}>
           <div className="md:col-start-2">
             <h3 className="mb-1 text-xl">Questions or feedback?</h3>
-            <p className="text-stone-400">
+            <p className="text-stone-100">
               Drop the Humor Hub team a note and we will get back to you.
             </p>
           </div>
@@ -136,7 +136,7 @@ export default function Home() {
         <Link href="/about" className={featureLeft}>
           <div>
             <h3 className="mb-1 text-xl">See what makes the Hub tick.</h3>
-            <p className="text-stone-400">
+            <p className="text-stone-100">
               Learn the mission, the tools, and the team behind the laughs.
             </p>
           </div>

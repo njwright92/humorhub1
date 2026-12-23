@@ -12,6 +12,7 @@ import { getSession, type SessionInfo } from "@/app/lib/auth-client";
 
 type SessionState = SessionInfo & { status: "unknown" | "ready" };
 const SESSION_CACHE_KEY = "humorhub-session";
+const PENDING_REDIRECT_CACHE_KEY = "humorhub-pending-redirect";
 const UNKNOWN_SESSION: SessionState = { signedIn: false, status: "unknown" };
 
 type SessionContextValue = {
@@ -60,9 +61,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   });
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [pendingRedirect, setPendingRedirect] = useState<string | null>(null);
+  const [pendingRedirect, setPendingRedirectState] = useState<string | null>(
+    () => {
+      try {
+        return typeof window === "undefined"
+          ? null
+          : window.sessionStorage.getItem(PENDING_REDIRECT_CACHE_KEY);
+      } catch {
+        return null;
+      }
+    },
+  );
 
   const inFlightRef = useRef<Promise<SessionState> | null>(null);
+
+  const setPendingRedirect = useCallback((path: string | null) => {
+    setPendingRedirectState(path);
+    try {
+      if (typeof window === "undefined") return;
+      if (path) {
+        window.sessionStorage.setItem(PENDING_REDIRECT_CACHE_KEY, path);
+      } else {
+        window.sessionStorage.removeItem(PENDING_REDIRECT_CACHE_KEY);
+      }
+    } catch {
+      return;
+    }
+  }, []);
 
   const refreshSession = useCallback(async () => {
     if (inFlightRef.current) return inFlightRef.current;

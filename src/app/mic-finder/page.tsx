@@ -144,14 +144,14 @@ export default function MicFinderPage() {
           </p>
         </hgroup>
 
-        <p className="max-w-2xl text-sm text-stone-300 md:text-base lg:text-lg">
+        <p className="max-w-2xl text-sm text-stone-100 md:text-base lg:text-lg">
           Use Mic Finder to connect with your community! Find a Mic or list
           yours!
         </p>
 
         <EventForm />
 
-        <p className="text-sm font-semibold text-stone-300 italic md:text-base lg:text-lg">
+        <p className="text-sm font-semibold text-stone-100 italic md:text-base lg:text-lg">
           Pick a city and date!
         </p>
 

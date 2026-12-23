@@ -26,7 +26,7 @@ export default function NotFound() {
 
         <h2 className="mb-4 text-2xl md:text-3xl">Page Not Found</h2>
 
-        <p className="mb-8 text-stone-300">
+        <p className="mb-8 text-stone-100">
           Looks like this page doesn&apos;t exist. Let&apos;s get you back on
           track!
         </p>

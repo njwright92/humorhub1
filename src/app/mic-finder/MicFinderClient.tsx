@@ -62,7 +62,7 @@ interface CitySelectorProps {
 }
 
 const inputClass =
-  "flex h-full min-h-11 w-full items-center justify-center rounded-2xl border-2 border-stone-500 bg-zinc-200 px-3 py-2 text-center leading-tight font-semibold text-stone-900 outline-hidden focus:border-amber-700 focus:ring-2 focus:ring-amber-700";
+  "flex h-full min-h-11 w-full items-center justify-center rounded-2xl border-2 border-stone-500 bg-stone-100 px-3 py-2 text-center leading-tight font-semibold text-stone-900 outline-hidden focus:border-amber-700 focus:ring-2 focus:ring-amber-700";
 const sectionHeadingClass =
   "mb-4 min-h-14 rounded-2xl border-b-4 pb-2 text-2xl leading-tight md:text-3xl";
 const emptyStateClass = "py-4 text-stone-400";
@@ -492,8 +492,6 @@ export default function MicFinderClient({
     };
   }, []);
 
-  // FIX 2: setIsFetchingFilters wraps the fetch so loading states work correctly.
-  // FIX 3 (initialLoadRef): skip only when no city was set, fire immediately if URL had a city.
   useEffect(() => {
     if (initialLoadRef.current) {
       initialLoadRef.current = false;

@@ -3,23 +3,11 @@
 import { useState, useCallback, type SubmitEvent } from "react";
 import { validateAndAuth } from "@/app/actions/auth";
 import { useToast } from "./ToastContext";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { GoogleAuthProvider, signInWithRedirect } from "firebase/auth";
 import { getAuth } from "@/app/lib/firebase-auth";
 import CloseIcon from "./CloseIcon";
 
 const inputClass = "field-soft";
-
-function getFirebaseErrorCode(error: unknown): string {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    typeof (error as { code?: unknown }).code === "string"
-  ) {
-    return (error as { code: string }).code;
-  }
-  return "";
-}
 
 export default function AuthModal({
   isOpen,
@@ -89,41 +77,16 @@ export default function AuthModal({
 
     void (async () => {
       try {
-        const auth = await getAuth();
+        const auth = getAuth();
         const provider = new GoogleAuthProvider();
-        const result = await signInWithPopup(auth, provider);
-        const idToken = await result.user.getIdToken();
-        const res = await fetch("/api/auth/session-login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ idToken }),
-        });
-
-        const sessionResult = (await res.json()) as { success?: boolean };
-        if (!res.ok || !sessionResult.success) {
-          throw new Error("session-cookie-failed");
-        }
-
-        showToast("Google sign-in successful!", "success");
-        onLoginSuccess?.();
-        handleClose();
-      } catch (error: unknown) {
-        const code = getFirebaseErrorCode(error);
-
-        if (code === "auth/popup-blocked") {
-          showToast(
-            "Popup blocked. Enable popups in Safari settings.",
-            "error",
-          );
-        } else if (code !== "auth/popup-closed-by-user") {
-          showToast("Google sign-in failed.", "error");
-        }
+        await signInWithRedirect(auth, provider);
+      } catch {
+        showToast("Google sign-in failed.", "error");
       } finally {
         setIsLoading(false);
       }
     })();
-  }, [handleClose, onLoginSuccess, showToast]);
+  }, [showToast]);
 
   if (!isOpen) return null;
 

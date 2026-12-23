@@ -92,7 +92,6 @@ export default function DesktopNav() {
             width={80}
             height={80}
             className="my-2 rounded-full shadow-xl"
-            priority
             sizes="(min-width: 768px) 168px, 128px"
             quality={70}
           />
@@ -137,7 +136,7 @@ export default function DesktopNav() {
         })}
       </div>
       {mounted && !isUserSignedIn && (
-        <div className="mt-16 text-zinc-200">
+        <div className="mt-16 text-stone-900">
           <button
             type="button"
             onMouseEnter={ensureAuthListener}

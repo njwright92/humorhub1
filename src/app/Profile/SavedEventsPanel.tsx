@@ -19,7 +19,7 @@ function SavedEventCard({
       <div className="text-left">
         <h3 className="text-lg text-amber-700">{event.name}</h3>
         <p className="text-sm">📍 {event.location}</p>
-        <p className="mt-1 text-xs text-stone-300">📅 {event.date}</p>
+        <p className="mt-1 text-xs text-stone-100">📅 {event.date}</p>
       </div>
       <div className="flex flex-col items-end gap-4">
         <Link

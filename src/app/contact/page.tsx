@@ -14,10 +14,10 @@ export default function ContactPage() {
     <main className="page-shell gap-6 text-center">
       <header className="grid gap-2">
         <h1 className="page-title">Contact Us</h1>
-        <p className="text-stone-300 md:text-lg">
+        <p className="text-stone-100 md:text-lg">
           Questions or feedback? We&#39;re here to help.
         </p>
-        <p className="text-xs text-stone-400">
+        <p className="text-xs text-stone-300">
           We typically respond within 1-2 business days.
         </p>
       </header>

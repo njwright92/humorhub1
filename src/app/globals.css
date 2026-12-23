@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --color-zinc-200: #f0eee9; /* Cloud Dancer */
-  --color-amber-700: #c4714d; /* Raw Sienna */
-  --color-stone-900: #231a16; /* Black Bean */
+  --color-zinc-200: #9d8c7c; /* Country Soil */
+  --color-amber-700: #d77d48; /* Burnt Tangerine */
+  --color-stone-900: #181614; /* Warm Off-Black */
   --animate-slide-in: slide-in 0.3s forwards;
   --font-heading:
     var(--font-comic-neue), "Chalkboard SE", "Ink Free", "Segoe Print";
