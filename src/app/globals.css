@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --color-zinc-200: #9d8c7c; /* Country Soil */
+  --color-zinc-200: #e8dfd3; /* Country Soil */
   --color-amber-700: #d77d48; /* Burnt Tangerine */
   --color-stone-900: #181614; /* Warm Off-Black */
   --animate-slide-in: slide-in 0.3s forwards;
