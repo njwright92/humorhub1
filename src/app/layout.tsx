@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Comic_Neue } from "next/font/google";
+import { Balsamiq_Sans, Atkinson_Hyperlegible } from "next/font/google";
 import "./globals.css";
 import Header from "./components/header";
 import Footer from "./components/footer";
@@ -9,11 +9,18 @@ import AuthModalHost from "./components/authModalHost";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 
-const comicNeue = Comic_Neue({
-  weight: ["700"],
+const balsamiqSans = Balsamiq_Sans({
+  weight: ["400", "700"],
   subsets: ["latin"],
-  variable: "--font-comic-neue",
-  display: "optional",
+  variable: "--font-balsamiq-sans",
+  display: "swap",
+});
+
+const atkinsonHyperlegible = Atkinson_Hyperlegible({
+  weight: ["400", "700"],
+  subsets: ["latin"],
+  variable: "--font-atkinson-hyperlegible",
+  display: "swap",
 });
 
 export const viewport: Viewport = {
@@ -72,7 +79,10 @@ if (typeof window !== "undefined" && window.trustedTypes && !window.trustedTypes
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={comicNeue.variable}>
+    <html
+      lang="en"
+      className={`${balsamiqSans.variable} ${atkinsonHyperlegible.variable}`}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: trustedTypesScript }} />
       </head>

@@ -10,16 +10,20 @@
 
 @theme inline {
   --font-heading:
-    var(--font-comic-neue, "Balsamiq Sans"), "Ink Free", "Segoe Print",
-    "comic neue";
+    var(--font-balsamiq-sans, "Balsamiq Sans"), "Comic Neue", "Chalkboard SE",
+    "Comic Sans MS", "cursive", "sans-serif";
 
   --font-body:
-    var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", sans-serif;
+    var(--font-atkinson-hyperlegible, "Atkinson Hyperlegible"), "Lexend",
+    "Verdana", "Tahoma", "Roboto", "sans-serif";
 }
 
 @layer base {
   body {
     @apply font-body bg-stone-900 text-zinc-200 antialiased;
+    font-size: 1.0625rem;
+    letter-spacing: 0.02em;
+    word-spacing: 0.06em;
   }
 
   button:enabled {

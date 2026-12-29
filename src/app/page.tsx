@@ -12,7 +12,7 @@ const featureRight = "grid gap-6 md:grid-cols-2 md:text-right";
 const featureImageRight =
   "row-span-3 grid place-items-center md:justify-items-end";
 const featureImageLeft =
-  "row-span-2 mb-4 grid place-items-center md:col-start-1 md:row-start-1 md:justify-items-start";
+  "row-span-3 grid place-items-center md:col-start-1 md:row-start-1 md:justify-items-start";
 
 export const metadata: Metadata = {
   title: "Humor Hub - Open Mics & Comedy",
@@ -32,7 +32,9 @@ export default function Home() {
       <SectionCard id="mics" title="Mic Finder!">
         <div className={featureLeft}>
           <div>
-            <h3 className="mb-1 text-xl">Looking for your next Mic?</h3>
+            <h3 className="mb-1 text-xl md:text-2xl">
+              Looking for your next Mic?
+            </h3>
             <p className="text-stone-100">
               MicFinder connects comics, musicians and poets with open mics
               worldwide!
@@ -57,7 +59,9 @@ export default function Home() {
           className={featureRight}
         >
           <div className="md:col-start-2">
-            <h3 className="mb-1 text-xl">Your Source for Fresh Headlines!</h3>
+            <h3 className="mb-1 text-xl md:text-2xl">
+              Your Source for Fresh Headlines!
+            </h3>
             <p className="text-stone-100">
               Looking for something topical? Check out the Hub News for the
               latest updates!
@@ -77,7 +81,9 @@ export default function Home() {
           className={featureLeft}
         >
           <div>
-            <h3 className="mb-1 text-xl">Keep your calling card fresh.</h3>
+            <h3 className="mb-1 text-xl md:text-2xl">
+              Keep your calling card fresh.
+            </h3>
             <p className="text-stone-100">
               Update your avatar and save mics for easy access on the road.
             </p>
@@ -92,7 +98,7 @@ export default function Home() {
       <SectionCard id="contact" title="Contact">
         <Link href="/contact" className={featureRight}>
           <div className="md:col-start-2">
-            <h3 className="mb-1 text-xl">Questions or feedback?</h3>
+            <h3 className="mb-1 text-xl md:text-2xl">Questions or feedback?</h3>
             <p className="text-stone-100">
               Drop the Humor Hub team a note and we will get back to you.
             </p>
@@ -107,7 +113,9 @@ export default function Home() {
       <SectionCard id="about" title="About">
         <Link href="/about" className={featureLeft}>
           <div>
-            <h3 className="mb-1 text-xl">See what makes the Hub tick.</h3>
+            <h3 className="mb-1 text-xl md:text-2xl">
+              See what makes the Hub tick.
+            </h3>
             <p className="text-stone-100">
               Learn the mission, the tools, and the team behind the laughs.
             </p>
