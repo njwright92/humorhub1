@@ -2,12 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
-import { getRedirectResult } from "firebase/auth";
 import { createServerSession } from "@/app/lib/auth-client";
-import { getAuth } from "@/app/lib/firebase-auth";
 import {
   clearGoogleRedirectPending,
   consumeGoogleRedirectPending,
+  isGoogleRedirectPending,
   logAuthFailure,
   logAuthStage,
 } from "@/app/lib/auth-diagnostics";
@@ -20,8 +19,14 @@ let redirectSessionPromise: Promise<boolean> | undefined;
 
 function completeGoogleRedirect(): Promise<boolean> {
   redirectSessionPromise ??= (async () => {
+    if (isGoogleRedirectPending() === false) return false;
+
     let stage = "get_redirect_result";
     try {
+      const [{ getRedirectResult }, { getAuth }] = await Promise.all([
+        import("firebase/auth"),
+        import("@/app/lib/firebase-auth"),
+      ]);
       const result = await getRedirectResult(getAuth());
       const redirectWasPending = consumeGoogleRedirectPending();
       if (!result) {

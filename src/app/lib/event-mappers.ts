@@ -5,6 +5,7 @@ import {
   parseEventDate,
   parseTimestampToMs,
 } from "./utils";
+import { sanitizeHtml } from "./sanitizeHtml";
 
 type MapOptions = {
   includeDerivedDates: boolean;
@@ -40,6 +41,7 @@ export function buildEventFromData(
   const name = toString(data.name);
   const location = toString(data.location);
   const date = toString(data.date);
+  const details = toString(data.details);
   const isRecurring = toBoolean(data.isRecurring);
 
   const locationLower = location.toLowerCase();
@@ -68,7 +70,8 @@ export function buildEventFromData(
     date,
     lat: toNumber(data.lat),
     lng: toNumber(data.lng),
-    details: toString(data.details),
+    details,
+    sanitizedDetails: sanitizeHtml(details),
     isRecurring,
     isFestival: toBoolean(data.isFestival ?? data.festival),
     isMusic: toBoolean(data.isMusic),

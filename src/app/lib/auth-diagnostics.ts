@@ -55,6 +55,17 @@ export function markGoogleRedirectPending() {
   }
 }
 
+export function isGoogleRedirectPending(): boolean | null {
+  try {
+    if (typeof window === "undefined") return null;
+
+    return window.sessionStorage.getItem(GOOGLE_REDIRECT_PENDING_KEY) === "1";
+  } catch (error) {
+    logAuthFailure("check_google_redirect_pending", error);
+    return null;
+  }
+}
+
 export function consumeGoogleRedirectPending() {
   try {
     if (typeof window === "undefined") return false;

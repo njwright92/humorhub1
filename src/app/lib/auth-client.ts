@@ -21,7 +21,7 @@ export async function createServerSession(idToken: string): Promise<void> {
     };
   } catch (error) {
     logAuthFailure("session_login_response_body", error, res.status);
-    throw new Error("Failed to create the server session.");
+    throw new Error("Failed to create the server session.", { cause: error });
   }
 
   if (!res.ok || !data.success) {
