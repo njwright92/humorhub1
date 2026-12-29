@@ -4,8 +4,10 @@ import { getServerAuth } from "@/app/lib/firebase-admin";
 export const SESSION_COOKIE_NAME = "__session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
-export async function createSessionCookieFromIdToken(idToken: string) {
-  const auth = getServerAuth();
+export async function createSessionCookieFromIdToken(
+  idToken: string,
+  auth = getServerAuth(),
+) {
   return auth.createSessionCookie(idToken, {
     expiresIn: SESSION_MAX_AGE_SECONDS * 1000,
   });

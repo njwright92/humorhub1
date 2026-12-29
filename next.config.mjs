@@ -19,7 +19,9 @@ const nextConfig = {
   },
 
   compiler: {
-    removeConsole: true,
+    removeConsole: {
+      exclude: ["error", "info"],
+    },
   },
 
   experimental: {

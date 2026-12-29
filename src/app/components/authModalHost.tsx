@@ -5,6 +5,12 @@ import { useEffect } from "react";
 import { getRedirectResult } from "firebase/auth";
 import { createServerSession } from "@/app/lib/auth-client";
 import { getAuth } from "@/app/lib/firebase-auth";
+import {
+  clearGoogleRedirectPending,
+  consumeGoogleRedirectPending,
+  logAuthFailure,
+  logAuthStage,
+} from "@/app/lib/auth-diagnostics";
 import { useToast } from "./ToastContext";
 import { useSession } from "./SessionContext";
 import { useProtectedNavigation } from "./useProtectedNavigation";
@@ -14,11 +20,32 @@ let redirectSessionPromise: Promise<boolean> | undefined;
 
 function completeGoogleRedirect(): Promise<boolean> {
   redirectSessionPromise ??= (async () => {
-    const result = await getRedirectResult(getAuth());
-    if (!result) return false;
+    let stage = "get_redirect_result";
+    try {
+      const result = await getRedirectResult(getAuth());
+      const redirectWasPending = consumeGoogleRedirectPending();
+      if (!result) {
+        if (redirectWasPending) {
+          logAuthFailure("get_redirect_result_missing", {
+            code: "auth/no-redirect-result",
+          });
+        }
+        return false;
+      }
+      logAuthStage("firebase_redirect_result_received");
 
-    await createServerSession(await result.user.getIdToken());
-    return true;
+      stage = "get_firebase_id_token";
+      const idToken = await result.user.getIdToken();
+      logAuthStage("firebase_id_token_obtained");
+
+      stage = "post_session_login";
+      await createServerSession(idToken);
+      return true;
+    } catch (error) {
+      clearGoogleRedirectPending();
+      logAuthFailure(stage, error);
+      throw error;
+    }
   })();
   return redirectSessionPromise;
 }
@@ -36,8 +63,12 @@ export default function AuthModalHost() {
         const session = await refreshSession();
         if (!active || !signedIn) return;
         if (!session.signedIn) {
+          logAuthFailure("verify_server_session", {
+            code: "auth/session-not-authenticated",
+          });
           throw new Error("Google sign-in session was not established.");
         }
+        logAuthStage("server_session_verified", { signedIn: true });
         showToast("Google sign-in successful!", "success");
         handleLoginSuccess();
       })

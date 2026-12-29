@@ -3,8 +3,19 @@
 import { useState, useCallback, type SubmitEvent } from "react";
 import { validateAndAuth } from "@/app/actions/auth";
 import { useToast } from "./ToastContext";
-import { GoogleAuthProvider, signInWithRedirect } from "firebase/auth";
+import {
+  browserLocalPersistence,
+  GoogleAuthProvider,
+  setPersistence,
+  signInWithRedirect,
+} from "firebase/auth";
 import { getAuth } from "@/app/lib/firebase-auth";
+import {
+  clearGoogleRedirectPending,
+  logAuthFailure,
+  logAuthStage,
+  markGoogleRedirectPending,
+} from "@/app/lib/auth-diagnostics";
 import CloseIcon from "./CloseIcon";
 
 const inputClass = "field-soft";
@@ -76,11 +87,22 @@ export default function AuthModal({
     setIsLoading(true);
 
     void (async () => {
+      let stage = "initialize_firebase_auth";
       try {
         const auth = getAuth();
         const provider = new GoogleAuthProvider();
+
+        stage = "set_browser_local_persistence";
+        await setPersistence(auth, browserLocalPersistence);
+        logAuthStage("browser_local_persistence_set");
+
+        stage = "start_redirect";
+        markGoogleRedirectPending();
+        logAuthStage("firebase_sign_in_with_redirect_started");
         await signInWithRedirect(auth, provider);
-      } catch {
+      } catch (error) {
+        clearGoogleRedirectPending();
+        logAuthFailure(stage, error);
         showToast("Google sign-in failed.", "error");
       } finally {
         setIsLoading(false);

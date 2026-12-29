@@ -1,3 +1,5 @@
+import { logAuthFailure, logAuthStage } from "./auth-diagnostics";
+
 export type SessionInfo = {
   signedIn: boolean;
   uid?: string;
@@ -11,19 +13,36 @@ export async function createServerSession(idToken: string): Promise<void> {
     credentials: "include",
     body: JSON.stringify({ idToken }),
   });
-  const data = (await res.json()) as { success?: boolean };
-
-  if (!res.ok || !data.success) {
+  let data: { success?: boolean; errorCode?: string };
+  try {
+    data = (await res.json()) as {
+      success?: boolean;
+      errorCode?: string;
+    };
+  } catch (error) {
+    logAuthFailure("session_login_response_body", error, res.status);
     throw new Error("Failed to create the server session.");
   }
+
+  if (!res.ok || !data.success) {
+    logAuthFailure(
+      "session_login_response",
+      { code: data.errorCode || "auth/session-login-failed" },
+      res.status,
+    );
+    throw new Error("Failed to create the server session.");
+  }
+  logAuthStage("session_login_response", { status: res.status });
 }
 
 export async function getSession(): Promise<SessionInfo> {
+  let status: number | undefined;
   try {
     const res = await fetch("/api/auth/session", {
-      next: { revalidate: 240 },
+      cache: "no-store",
       credentials: "include",
     });
+    status = res.status;
     const data = (await res.json()) as {
       success?: boolean;
       signedIn?: boolean;
@@ -31,13 +50,25 @@ export async function getSession(): Promise<SessionInfo> {
       email?: string;
     };
 
-    if (!res.ok || !data.success) return { signedIn: false };
+    if (!res.ok || !data.success) {
+      logAuthFailure(
+        "session_status_response",
+        { code: "session-status-failed" },
+        res.status,
+      );
+      return { signedIn: false };
+    }
+    logAuthStage("session_status_response", {
+      status: res.status,
+      signedIn: Boolean(data.signedIn),
+    });
     return {
       signedIn: Boolean(data.signedIn),
       uid: data.uid,
       email: data.email,
     };
-  } catch {
+  } catch (error) {
+    logAuthFailure("session_status_request", error, status);
     return { signedIn: false };
   }
 }
