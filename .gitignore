@@ -18,8 +18,13 @@ firebase-admin
 # debug
 npm-debug.log*
 
-# local env files
-.env*.local
+# local settings and credentials
+.env*
+!.env.example
+!.env.*.example
+*firebase-adminsdk*.json
+serviceAccountKey.json
+/APP_REVIEW.local.*
 
 # vercel
 .vercel
@@ -30,6 +35,5 @@ next-env.d.ts
 
 .prettierrc
 .nvmrc
-
 
 certificates

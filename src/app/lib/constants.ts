@@ -15,14 +15,10 @@ export const COLLECTIONS = {
   users: "users",
   events: "events",
   eventsManualReview: "events_manual_review",
-  polls: "polls",
 } as const;
 
 export const FEATURED_CITY = "Spokane WA";
 export const SPOKANE_COMEDY_CLUB = "Spokane Comedy Club";
-export const ALL_CITIES_LABEL = "all cities";
-export const CITIES_CACHE_KEY = "hh_cities";
-export const DEFAULT_POLL_ID = "homepage_v4";
 
 export const NEWS_API_DEFAULTS = {
   locale: "us,ca",
@@ -30,19 +26,13 @@ export const NEWS_API_DEFAULTS = {
   limit: "10",
 } as const;
 
-export const NEWS_CACHE_HEADERS = {
-  "Cache-Control": "max-age=300",
-} as const;
-
 export const GEOCODE_API_URL =
   "https://maps.googleapis.com/maps/api/geocode/json";
 
 export const SAVED_EVENT_FIELDS = [
-  "userId",
   "eventId",
   "name",
   "location",
-  "normalizedCity",
   "date",
 ] as const;
 

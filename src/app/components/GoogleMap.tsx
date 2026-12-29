@@ -99,17 +99,13 @@ const InnerMap = memo(function InnerMap({
 }) {
   const apiIsLoaded = useApiIsLoaded();
   const [selectedEvent, setSelectedEvent] = useState<MapEvent | null>(null);
-  const markerEvents = useMemo(
+  const markers = useMemo(
     () =>
-      events.filter(
-        (event) => !Number.isNaN(event.lat) && !Number.isNaN(event.lng),
-      ),
+      events.map((event) => (
+        <EventMarker key={event.id} event={event} onClick={setSelectedEvent} />
+      )),
     [events],
   );
-
-  const handleMarkerClick = useCallback((event: MapEvent) => {
-    setSelectedEvent(event);
-  }, []);
 
   const clearSelection = useCallback(() => {
     setSelectedEvent(null);
@@ -137,9 +133,7 @@ const InnerMap = memo(function InnerMap({
     >
       <MapHandler lat={lat} lng={lng} zoom={zoom} />
 
-      {markerEvents.map((event) => (
-        <EventMarker key={event.id} event={event} onClick={handleMarkerClick} />
-      ))}
+      {markers}
 
       {selectedEvent && (
         <InfoWindow

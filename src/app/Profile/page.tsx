@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { Suspense } from "react";
 import ProfileClient from "./ProfileClient";
 import AuthGatePrompt from "../components/AuthGatePrompt";
-import { getServerAuth, getServerDb } from "@/app/lib/firebase-admin";
-import { SESSION_COOKIE_NAME } from "@/app/lib/auth-session";
+import { requireUserId } from "@/app/actions/shared";
 import { COLLECTIONS, SAVED_EVENT_FIELDS } from "@/app/lib/constants";
 import { mapSavedEventDocs } from "@/app/lib/saved-events";
-import type { Event, ProfileData } from "@/app/lib/types";
+import type { SavedEvent, ProfileData } from "@/app/lib/types";
 
 export const metadata: Metadata = {
   title: "Your Profile - Manage Your Humor Hub Account",
@@ -33,18 +31,15 @@ const EMPTY_PROFILE: ProfileData = { name: "", bio: "", profileImageUrl: "" };
 type ProfilePageData = {
   uid: string | null;
   profile: ProfileData;
-  savedEvents: Event[];
+  savedEvents: SavedEvent[];
 };
 
 async function loadProfileData(): Promise<ProfilePageData> {
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!sessionCookie)
-    return { uid: null, profile: EMPTY_PROFILE, savedEvents: [] };
+  const uid = await requireUserId();
+  if (!uid) return { uid: null, profile: EMPTY_PROFILE, savedEvents: [] };
 
   try {
-    const decoded = await getServerAuth().verifySessionCookie(sessionCookie);
-    const uid = decoded.uid;
+    const { getServerDb } = await import("@/app/lib/firestore");
     const db = getServerDb();
 
     const [userDoc, savedSnapshot] = await Promise.all([

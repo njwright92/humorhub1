@@ -17,7 +17,7 @@ export default function DeleteConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-stone-900/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 grid place-items-center bg-stone-900/60 p-4 [backdrop-filter:blur(8px)]"
       onClick={onClose}
     >
       <div

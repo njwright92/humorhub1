@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("..");
 
 @theme {
   --color-zinc-200: #e8dfd3; /* Warm Linen */

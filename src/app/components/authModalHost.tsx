@@ -91,7 +91,6 @@ export default function AuthModalHost() {
 
   return (
     <AuthModal
-      isOpen={isAuthModalOpen}
       onClose={() => setIsAuthModalOpen(false)}
       onLoginSuccess={handleLoginSuccess}
     />

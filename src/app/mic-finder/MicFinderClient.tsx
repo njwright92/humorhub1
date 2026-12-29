@@ -9,9 +9,17 @@ import {
   memo,
   useTransition,
 } from "react";
+import { useCities } from "../lib/hooks/useCities";
 import { useDebouncedValue } from "@/app/lib/hooks/useDebouncedValue";
 import dynamic from "next/dynamic";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import {
+  formatDateDigits,
+  formatDateInput,
+  formatNativeDateInput,
+  parseDateInput,
+  parseNativeDateInput,
+} from "../lib/date-input";
 import { useToast } from "@/app/components/ToastContext";
 import type {
   Event,
@@ -25,7 +33,6 @@ import {
   DEFAULT_ZOOM,
   CITY_ZOOM,
   EVENT_CATEGORIES,
-  CITIES_CACHE_KEY,
 } from "../lib/constants";
 import {
   getDistanceFromLatLonInKm,
@@ -34,6 +41,7 @@ import {
 } from "../lib/utils";
 import EventCard from "./EventCard";
 import { saveEvent } from "@/app/actions/events";
+import { pickSavedEventFields } from "@/app/lib/saved-events";
 import { useSession } from "@/app/components/SessionContext";
 
 const GoogleMap = dynamic(() => import("@/app/components/GoogleMap"), {
@@ -45,18 +53,12 @@ const GoogleMap = dynamic(() => import("@/app/components/GoogleMap"), {
   ),
 });
 
-const VirtualizedEventList = dynamic(() => import("./VirtualizedEventList"), {
-  ssr: false,
-});
-
-interface MicFinderClientProps {
-  initialCity?: string;
-}
+const loadVirtualizedEventList = () => import("./VirtualizedEventList");
+const VirtualizedEventList = dynamic(loadVirtualizedEventList, { ssr: false });
 
 interface CitySelectorProps {
   initialCities: string[];
   selectedCity: string;
-  initialSearchTerm: string;
   onCitySelect: (city: string) => void;
   onUseLocation: () => void;
 }
@@ -75,26 +77,50 @@ const EMPTY_FILTERS: MicFinderFilterResult = {
   allCityEvents: [],
 };
 
-// Client-side in-memory cache for MicFinder filter responses to avoid repeated
-// network requests when users toggle tabs or dates back-and-forth.
-const FILTER_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
-type FilterCacheEntry = { data: MicFinderFilterResult; expires: number };
-const globalWithCache = globalThis as {
-  __hhFilterCache?: Map<string, FilterCacheEntry>;
-};
+const FILTER_CACHE_TTL_MS = 3 * 60 * 1000;
 
-const filterCache: Map<string, FilterCacheEntry> =
-  globalWithCache.__hhFilterCache ??
-  (globalWithCache.__hhFilterCache = new Map<string, FilterCacheEntry>());
+type FilterCache<T> = Map<string, { data: T; expires: number }>;
+const filterCache: FilterCache<MicFinderFilterResult> = new Map();
+const mapCache: FilterCache<{ allCityEvents: MapEvent[] }> = new Map();
 
-function getCachedFilters(key: string): MicFinderFilterResult | null {
-  const entry = filterCache.get(key);
-  if (entry && entry.expires > Date.now()) return entry.data;
-  return null;
-}
+function requestFilters<T>(
+  url: string,
+  cache: FilterCache<T>,
+  onData: (data: T) => void,
+  setLoading?: (loading: boolean) => void,
+) {
+  const cached = cache.get(url);
+  if (cached && cached.expires > Date.now()) {
+    onData(cached.data);
+    return;
+  }
 
-function setCachedFilters(key: string, data: MicFinderFilterResult) {
-  filterCache.set(key, { data, expires: Date.now() + FILTER_CACHE_TTL_MS });
+  // Debounce network requests only. Cached results are ready immediately.
+  const controller = new AbortController();
+  const timer = setTimeout(async () => {
+    setLoading?.(true);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) return;
+      const data: T = await response.json();
+      if (controller.signal.aborted) return;
+      const now = Date.now();
+      for (const [key, entry] of cache) {
+        if (entry.expires <= now) cache.delete(key);
+      }
+      cache.set(url, { data, expires: now + FILTER_CACHE_TTL_MS });
+      onData(data);
+    } catch {
+      // Keep the previous results on cancellation or a network failure.
+    } finally {
+      setLoading?.(false);
+    }
+  }, 120);
+
+  return () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
 }
 
 const TABS = [
@@ -127,46 +153,6 @@ const TAB_LABELS: Record<EventCategory, string> = {
   Other: "Music/All-Arts Mics",
 };
 
-function formatDateInput(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${month}/${day}/${date.getFullYear()}`;
-}
-
-function formatNativeDateInput(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function parseDateInput(value: string): Date | null {
-  const trimmed = value.trim();
-  const match = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!match) return null;
-
-  const month = Number(match[1]);
-  const day = Number(match[2]);
-  const year = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-
-  const date = new Date(year, month - 1, day);
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
-function parseNativeDateInput(value: string): Date | null {
-  const [year, month, day] = value.split("-").map(Number);
-  if (!year || !month || !day) return null;
-  return new Date(year, month - 1, day);
-}
-
 const CityDropdownList = memo(function CityDropdownList({
   searchTerm,
   initialCities,
@@ -180,10 +166,13 @@ const CityDropdownList = memo(function CityDropdownList({
 }) {
   const dropdownCities = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    const matches = term
-      ? initialCities.filter((city) => city.toLowerCase().startsWith(term))
-      : initialCities;
-    return matches.slice(0, MAX_CITY_RESULTS);
+    if (!term) return initialCities.slice(0, MAX_CITY_RESULTS);
+    const matches: string[] = [];
+    for (const city of initialCities) {
+      if (city.toLowerCase().startsWith(term)) matches.push(city);
+      if (matches.length === MAX_CITY_RESULTS) break;
+    }
+    return matches;
   }, [searchTerm, initialCities]);
 
   return (
@@ -228,19 +217,16 @@ const CityDropdownList = memo(function CityDropdownList({
 const CitySelector = memo(function CitySelector({
   initialCities,
   selectedCity,
-  initialSearchTerm,
   onCitySelect,
   onUseLocation,
 }: CitySelectorProps) {
-  const [searchTerm, setSearchTerm] = useState(
-    initialSearchTerm || selectedCity,
-  );
+  const [searchTerm, setSearchTerm] = useState(selectedCity);
   const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
   const deferredSearchTerm = useDebouncedValue(searchTerm, 180);
 
   useEffect(() => {
-    setSearchTerm(initialSearchTerm || selectedCity);
-  }, [initialSearchTerm, selectedCity]);
+    setSearchTerm(selectedCity);
+  }, [selectedCity]);
 
   return (
     <div className="relative h-11 w-full max-w-80 sm:w-64">
@@ -274,9 +260,7 @@ const CitySelector = memo(function CitySelector({
   );
 });
 
-export default function MicFinderClient({
-  initialCity = "",
-}: MicFinderClientProps) {
+export default function MicFinderClient() {
   const { showToast } = useToast();
   const { session, refreshSession } = useSession();
   const router = useRouter();
@@ -285,22 +269,18 @@ export default function MicFinderClient({
 
   const [isPending, startTransition] = useTransition();
 
-  const initialUrlCity = useMemo(() => {
+  const cities = useCities();
+  const [cityCoordinates, setCityCoordinates] =
+    useState<CityCoordinates | null>(null);
+  const coordinatesRequest = useRef<Promise<CityCoordinates> | null>(null);
+  const [selectedCity, setSelectedCity] = useState(() => {
     const city = searchParams.get("city") || searchParams.get("searchTerm");
-    return city ? normalizeCityName(city) : initialCity;
-  }, [initialCity, searchParams]);
-
-  const [cities, setCities] = useState<string[]>([]);
-  const [cityCoordinates, setCityCoordinates] = useState<CityCoordinates>({});
-  const [selectedCity, setSelectedCity] = useState(initialUrlCity);
-  const [citySearchTerm, setCitySearchTerm] = useState(initialUrlCity);
-
-  const [selectedDate, setSelectedDate] = useState<Date | null>(() => {
-    return new Date();
+    return city ? normalizeCityName(city) : "";
   });
 
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [dateInputValue, setDateInputValue] = useState(() =>
-    formatDateInput(new Date()),
+    formatDateInput(selectedDate),
   );
 
   const [isMapVisible, setIsMapVisible] = useState(false);
@@ -318,22 +298,36 @@ export default function MicFinderClient({
     if (city || term) router.replace(pathname, { scroll: false });
   }, [pathname, router, searchParams]);
 
-  const loadCityCoordinates = useCallback(async () => {
-    if (Object.keys(cityCoordinates).length > 0) return cityCoordinates;
+  const loadCityCoordinates = useCallback(() => {
+    coordinatesRequest.current ??= (async (): Promise<CityCoordinates> => {
+      try {
+        const response = await fetch("/api/mic-finder/city-coordinates");
+        if (response.ok) {
+          const { cityCoordinates } = (await response.json()) as {
+            cityCoordinates?: CityCoordinates;
+          };
+          if (cityCoordinates && Object.keys(cityCoordinates).length) {
+            setCityCoordinates(cityCoordinates);
+            return cityCoordinates;
+          }
+        }
+      } catch {
+        // Leave the default map center in place.
+      }
 
-    try {
-      const response = await fetch("/api/mic-finder/city-coordinates");
-      if (!response.ok) return {};
-      const data = (await response.json()) as {
-        cityCoordinates?: CityCoordinates;
-      };
-      const nextCoordinates = data.cityCoordinates || {};
-      setCityCoordinates(nextCoordinates);
-      return nextCoordinates;
-    } catch {
+      // Retry empty or failed requests on the next interaction, never in a render loop.
+      coordinatesRequest.current = null;
       return {};
-    }
-  }, [cityCoordinates]);
+    })();
+    return coordinatesRequest.current;
+  }, []);
+
+  const handleCitySelect = useCallback(
+    (city: string) => {
+      startTransition(() => setSelectedCity(normalizeCityName(city)));
+    },
+    [startTransition],
+  );
 
   const fetchUserLocation = useCallback(() => {
     if (!navigator.geolocation)
@@ -355,28 +349,11 @@ export default function MicFinderClient({
             closestCity = city;
           }
         }
-        if (closestCity) {
-          const normalized = normalizeCityName(closestCity);
-          startTransition(() => {
-            setSelectedCity(normalized);
-            setCitySearchTerm(normalized);
-          });
-        }
+        if (closestCity) handleCitySelect(closestCity);
       },
       () => showToast("Location access denied", "error"),
     );
-  }, [loadCityCoordinates, showToast, startTransition]);
-
-  const handleCitySelect = useCallback(
-    (city: string) => {
-      const normalized = normalizeCityName(city);
-      startTransition(() => {
-        setSelectedCity(normalized);
-        setCitySearchTerm(normalized);
-      });
-    },
-    [startTransition],
-  );
+  }, [handleCitySelect, loadCityCoordinates, showToast]);
 
   const handleEventSave = useCallback(
     async (event: Event) => {
@@ -385,7 +362,10 @@ export default function MicFinderClient({
           session.status === "ready" ? session : await refreshSession();
         if (!current.signedIn)
           return showToast("Please sign in to save events.", "info");
-        const result = await saveEvent({ ...event });
+        const result = await saveEvent({
+          id: event.id,
+          ...pickSavedEventFields(event),
+        });
         if (!result.success) throw new Error();
         showToast("Event saved successfully!", "success");
       } catch {
@@ -395,28 +375,15 @@ export default function MicFinderClient({
     [refreshSession, session, showToast],
   );
 
-  const handleTabSelect = useCallback(
-    (tab: EventCategory) => {
-      startTransition(() => {
-        setSelectedTab(tab);
-      });
-    },
-    [startTransition],
-  );
-
-  const { dayOfWeek, formattedDate } = useMemo(() => {
-    if (!selectedDate) return { dayOfWeek: "", formattedDate: "" };
-    return {
+  const { dayOfWeek, formattedDate, nativeDateInputValue } = useMemo(
+    () => ({
       dayOfWeek: selectedDate.toLocaleDateString("en-US", { weekday: "long" }),
       formattedDate: selectedDate.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
       }),
-    };
-  }, [selectedDate]);
-
-  const nativeDateInputValue = useMemo(
-    () => (selectedDate ? formatNativeDateInput(selectedDate) : ""),
+      nativeDateInputValue: formatNativeDateInput(selectedDate),
+    }),
     [selectedDate],
   );
 
@@ -435,14 +402,7 @@ export default function MicFinderClient({
         return;
       }
 
-      const digits = raw.replace(/\D/g, "").slice(0, 8);
-      const formatted =
-        digits.length <= 2
-          ? digits
-          : digits.length <= 4
-            ? `${digits.slice(0, 2)}/${digits.slice(2)}`
-            : `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
-
+      const formatted = formatDateDigits(raw);
       setDateInputValue(formatted);
       const nextDate = parseDateInput(formatted);
       if (nextDate) setSelectedDate(nextDate);
@@ -450,140 +410,40 @@ export default function MicFinderClient({
     [dateInputValue],
   );
 
-  // FIX 1: If a city came from the URL, fetch immediately on mount.
-  // If no city was set, skip the first render to avoid fetching with no city.
-  const initialLoadRef = useRef(!initialUrlCity);
-
   useEffect(() => {
-    const cached =
-      typeof window !== "undefined" && sessionStorage.getItem(CITIES_CACHE_KEY);
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached) as string[];
-        setCities(parsed);
-      } catch {
-        /* ignore */
-      }
-    }
-
-    let mounted = true;
-    const controller = new AbortController();
-    const fetchCities = async () => {
-      try {
-        const res = await fetch("/api/cities", { signal: controller.signal });
-        if (!res.ok) return;
-        const payload = (await res.json()) as { cities?: string[] };
-        const next = Array.isArray(payload.cities) ? payload.cities : [];
-        if (!mounted) return;
-        setCities(next);
-        try {
-          sessionStorage.setItem(CITIES_CACHE_KEY, JSON.stringify(next));
-        } catch {
-          /* ignore */
-        }
-      } catch {
-        /* ignore */
-      }
-    };
-    void fetchCities();
-    return () => {
-      mounted = false;
-      controller.abort();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (initialLoadRef.current) {
-      initialLoadRef.current = false;
-      return;
-    }
-
-    // Do not fetch if no city is selected
     if (!selectedCity) return;
-
-    const controller = new AbortController();
-
-    const fetchFilters = async () => {
-      const url = buildFilterUrl(selectedTab, selectedCity, selectedDate);
-      const cached = getCachedFilters(url);
-      if (cached) {
-        startTransition(() => setEventData(cached));
-        return;
-      }
-
-      setIsFetchingFilters(true);
-      try {
-        const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) return;
-        const data: MicFinderFilterResult = await response.json();
-        setCachedFilters(url, data);
-        startTransition(() => setEventData(data));
-      } catch (error) {
-        if ((error as Error)?.name === "AbortError") return;
-      } finally {
-        setIsFetchingFilters(false);
-      }
-    };
-
-    const timer = setTimeout(() => {
-      void fetchFilters();
-    }, 120);
-
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [selectedCity, selectedDate, selectedTab]);
+    const url = buildFilterUrl(selectedTab, selectedCity, nativeDateInputValue);
+    void loadVirtualizedEventList().catch(() => {});
+    return requestFilters(
+      url,
+      filterCache,
+      (data) => startTransition(() => setEventData(data)),
+      setIsFetchingFilters,
+    );
+  }, [selectedCity, nativeDateInputValue, selectedTab, startTransition]);
 
   useEffect(() => {
     if (!isMapVisible) return;
-    const controller = new AbortController();
-    const fetchAllMapPins = async () => {
-      try {
-        const filterUrl = buildFilterUrl(
-          selectedTab,
-          "All Cities",
-          selectedDate,
-        );
-        const url = `${filterUrl}&view=map`;
-        const cached = getCachedFilters(url);
-        if (cached) {
-          setMapPins(cached.allCityEvents || []);
-          return;
-        }
-
-        const response = await fetch(url, {
-          signal: controller.signal,
-        });
-        if (!response.ok) return;
-        const data = (await response.json()) as MicFinderFilterResult & {
-          allCityEvents?: MapEvent[];
-        };
-        setCachedFilters(url, data);
-        setMapPins(data.allCityEvents || []);
-      } catch (error) {
-        if ((error as Error)?.name === "AbortError") return;
-      }
-    };
-    const timer = setTimeout(() => void fetchAllMapPins(), 120);
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [selectedTab, selectedDate, isMapVisible]);
+    const url = buildFilterUrl(selectedTab, "All Cities", nativeDateInputValue);
+    return requestFilters(url + "&view=map", mapCache, (data) =>
+      setMapPins(data.allCityEvents || []),
+    );
+  }, [selectedTab, nativeDateInputValue, isMapVisible]);
 
   useEffect(() => {
-    if (!isMapVisible || !selectedCity) return;
-    if (cityCoordinates[selectedCity]) return;
+    if (!isMapVisible || !selectedCity || cityCoordinates) return;
 
     void loadCityCoordinates();
   }, [selectedCity, cityCoordinates, isMapVisible, loadCityCoordinates]);
 
   const mapConfig = useMemo(() => {
     // Try direct lookup first, then a case-insensitive normalized match as a fallback.
-    let cityCoords = selectedCity ? cityCoordinates[selectedCity] : null;
+    let cityCoords =
+      cityCoordinates && Object.hasOwn(cityCoordinates, selectedCity)
+        ? cityCoordinates[selectedCity]
+        : null;
 
-    if (!cityCoords && selectedCity && Object.keys(cityCoordinates).length) {
+    if (cityCoordinates && !cityCoords && selectedCity) {
       const normalizedTarget = normalizeCityName(selectedCity).toLowerCase();
       const matchKey = Object.keys(cityCoordinates).find(
         (k) => normalizeCityName(k).toLowerCase() === normalizedTarget,
@@ -626,7 +486,6 @@ export default function MicFinderClient({
         <CitySelector
           initialCities={cities}
           selectedCity={selectedCity}
-          initialSearchTerm={citySearchTerm}
           onCitySelect={handleCitySelect}
           onUseLocation={fetchUserLocation}
         />
@@ -643,10 +502,7 @@ export default function MicFinderClient({
             placeholder="MM/DD/YYYY"
             value={dateInputValue}
             onChange={handleDateTextChange}
-            onBlur={() => {
-              if (selectedDate)
-                setDateInputValue(formatDateInput(selectedDate));
-            }}
+            onBlur={() => setDateInputValue(formatDateInput(selectedDate))}
             className={`${inputClass} pr-12 md:text-left`}
             autoComplete="off"
           />
@@ -704,7 +560,7 @@ export default function MicFinderClient({
             type="button"
             role="tab"
             aria-selected={selectedTab === tab.id}
-            onClick={() => handleTabSelect(tab.id)}
+            onClick={() => startTransition(() => setSelectedTab(tab.id))}
             className={`rounded-2xl px-2 py-3 leading-tight font-bold whitespace-nowrap transition-all sm:text-lg ${
               selectedTab === tab.id
                 ? `${tab.activeClass} ${tab.activeTextClass} ring-2 ring-zinc-200`
@@ -763,7 +619,7 @@ export default function MicFinderClient({
         </section>
 
         <section
-          className="card-base relative my-8 h-96 w-full overflow-hidden border-amber-700 bg-stone-900/10 shadow-xl contain-paint"
+          className="card-base relative my-8 h-96 w-full overflow-hidden border-amber-700 bg-stone-900/10 shadow-xl [contain:paint]"
           aria-label="Map"
         >
           <button

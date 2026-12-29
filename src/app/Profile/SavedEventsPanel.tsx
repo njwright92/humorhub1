@@ -1,15 +1,14 @@
 import Link from "next/link";
-import type { Event } from "@/app/lib/types";
-import { extractCityFromLocation } from "@/app/lib/utils";
+import type { SavedEvent } from "@/app/lib/types";
 
 function SavedEventCard({
   event,
   onDelete,
 }: {
-  event: Event;
+  event: SavedEvent;
   onDelete: (id: string, name: string) => void;
 }) {
-  const city = event.normalizedCity || extractCityFromLocation(event.location);
+  const city = event.normalizedCity;
   const mapHref = city
     ? `/mic-finder?city=${encodeURIComponent(city)}`
     : "/mic-finder";
@@ -43,7 +42,7 @@ export default function SavedEventsPanel({
   savedEvents,
   onDelete,
 }: {
-  savedEvents: Event[];
+  savedEvents: SavedEvent[];
   onDelete: (id: string, name: string) => void;
 }) {
   return (

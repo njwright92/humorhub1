@@ -1,29 +1,22 @@
 import type { ReactNode } from "react";
-import { cn } from "@/app/lib/cn";
-
-type SectionCardProps = {
-  id: string;
-  title: string;
-  children: ReactNode;
-  className?: string;
-  titleClassName?: string;
-  variant?: "default" | "spaced";
-};
 
 export default function SectionCard({
   id,
   title,
   children,
-  className,
-  titleClassName,
-  variant = "default",
-}: SectionCardProps) {
+  spaced,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+  spaced?: boolean;
+}) {
   return (
     <section
       aria-labelledby={id}
-      className={cn("section-card", variant === "spaced" && "mb-4", className)}
+      className={spaced ? "section-card mb-4" : "section-card"}
     >
-      <h2 id={id} className={cn("section-title", titleClassName)}>
+      <h2 id={id} className="section-title">
         {title}
       </h2>
       {children}

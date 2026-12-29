@@ -1,49 +1,22 @@
 import { NextResponse } from "next/server";
-import { fetchMicFinderData, getMicFinderFilters } from "@/app/lib/data/events";
+import { getEventsForTab } from "@/app/lib/data/events";
+import { parseNativeDateInput } from "@/app/lib/date-input";
+import { filterEvents, toMapEvent } from "@/app/lib/event-filters";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request): Promise<Response> {
   try {
     const { searchParams } = new URL(request.url);
-    const tab = searchParams.get("tab") ?? undefined;
-    const city = searchParams.get("city") ?? undefined;
-    const date = searchParams.get("date") ?? undefined;
-    const view = searchParams.get("view");
-
-    const { eventsByTab } = await fetchMicFinderData();
-    const filters = getMicFinderFilters(eventsByTab, { tab, city, date });
-    const body =
-      view === "map"
-        ? {
-            baseEvents: [],
-            recurringEvents: [],
-            oneTimeEvents: [],
-            allCityEvents: filters.allCityEvents.map(
-              ({
-                id,
-                name,
-                location,
-                date,
-                lat,
-                lng,
-                details,
-                isFestival,
-                isMusic,
-              }) => ({
-                id,
-                name,
-                location,
-                date,
-                lat,
-                lng,
-                details: details.slice(0, 120),
-                isFestival,
-                isMusic,
-              }),
-            ),
-          }
-        : filters;
+    const city = searchParams.get("city")?.trim() ?? "";
+    const events = city ? await getEventsForTab(searchParams.get("tab")) : [];
+    const date =
+      parseNativeDateInput(searchParams.get("date") ?? "") ?? new Date();
+    const mapOnly = searchParams.get("view") === "map";
+    const filters = filterEvents(events, { city, date, mapOnly });
+    const body = mapOnly
+      ? { ...filters, allCityEvents: filters.allCityEvents.map(toMapEvent) }
+      : filters;
 
     return NextResponse.json(body, {
       headers: {

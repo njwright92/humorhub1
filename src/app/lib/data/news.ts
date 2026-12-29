@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { NewsArticle, NewsCategory } from "../types";
 import { NEWS_API_DEFAULTS } from "../constants";
 import { toSafeHttpUrl } from "../utils";

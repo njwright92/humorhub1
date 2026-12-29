@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { authenticateRequest, jsonResponse } from "@/app/lib/auth-helpers";
-import { getServerDb, getServerStorage } from "@/app/lib/firebase-admin";
 import { COLLECTIONS } from "@/app/lib/constants";
 
 export const runtime = "nodejs";
@@ -62,12 +61,18 @@ export async function POST(request: NextRequest) {
 
     const filePath = `profileImages/${auth.uid}`;
     const token = randomUUID();
-    const buffer = Buffer.from(await file.arrayBuffer());
+    const [{ getStorage }, { getAdminApp }, { getServerDb }, bytes] =
+      await Promise.all([
+        import("firebase-admin/storage"),
+        import("@/app/lib/firebase-admin"),
+        import("@/app/lib/firestore"),
+        file.arrayBuffer(),
+      ]);
 
-    await getServerStorage()
+    await getStorage(getAdminApp())
       .bucket(bucketName)
       .file(filePath)
-      .save(buffer, {
+      .save(Buffer.from(bytes), {
         contentType: file.type,
         resumable: false,
         metadata: {
@@ -83,10 +88,10 @@ export async function POST(request: NextRequest) {
       .doc(auth.uid)
       .set({ profileImageUrl: imageUrl }, { merge: true });
 
-    return NextResponse.json({
-      success: true,
-      imageUrl,
-    });
+    return NextResponse.json(
+      { success: true, imageUrl },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch {
     return jsonResponse(
       { success: false, error: "Failed to upload image" },

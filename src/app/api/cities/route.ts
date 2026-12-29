@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { fetchMicFinderData } from "@/app/lib/data/events";
+import { getCachedCities } from "@/app/lib/data/events";
 
 export const runtime = "nodejs";
 
 export async function GET(): Promise<Response> {
   try {
-    const { cities } = await fetchMicFinderData();
+    const { cities } = await getCachedCities();
 
     return NextResponse.json(
       { cities },

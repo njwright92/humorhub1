@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getServerDb } from "@/app/lib/firebase-admin";
-import { COLLECTIONS, SAVED_EVENT_ALLOWED_FIELDS } from "@/app/lib/constants";
+import { COLLECTIONS } from "@/app/lib/constants";
+import { pickSavedEventFields } from "@/app/lib/saved-events";
 import { extractCityFromLocation } from "@/app/lib/utils";
 import { requireUserId, type ActionResult } from "./shared";
 
@@ -21,12 +21,8 @@ export async function saveEvent(
     eventId,
     userId: uid,
     savedAt: new Date().toISOString(),
+    ...pickSavedEventFields(eventData),
   };
-
-  for (const field of SAVED_EVENT_ALLOWED_FIELDS) {
-    const value = eventData[field];
-    if (value != null) dataToSave[field] = value;
-  }
 
   if (
     typeof dataToSave.normalizedCity !== "string" ||
@@ -38,6 +34,7 @@ export async function saveEvent(
   }
 
   try {
+    const { getServerDb } = await import("@/app/lib/firestore");
     const db = getServerDb();
     const userEventId = `${uid}_${eventId}`;
     await db
@@ -60,6 +57,7 @@ export async function deleteSavedEvent(eventId: string): Promise<ActionResult> {
   }
 
   try {
+    const { getServerDb } = await import("@/app/lib/firestore");
     const db = getServerDb();
     const savedEvents = db.collection(COLLECTIONS.savedEvents);
 

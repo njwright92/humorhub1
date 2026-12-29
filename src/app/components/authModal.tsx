@@ -21,11 +21,9 @@ import CloseIcon from "./CloseIcon";
 const inputClass = "field-soft";
 
 export default function AuthModal({
-  isOpen,
   onClose,
   onLoginSuccess,
 }: {
-  isOpen: boolean;
   onClose: () => void;
   onLoginSuccess?: () => void;
 }) {
@@ -109,8 +107,6 @@ export default function AuthModal({
       }
     })();
   }, [showToast]);
-
-  if (!isOpen) return null;
 
   return (
     <div

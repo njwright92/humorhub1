@@ -1,3 +1,5 @@
+import type { EVENT_CATEGORIES, NEWS_CATEGORIES } from "./constants";
+
 export type LatLng = {
   lat: number;
   lng: number;
@@ -40,8 +42,13 @@ export type Event = {
   isSpokaneClub: boolean;
   recurringDow: number | null;
   dateMs: number | null;
-  sanitizedDetails?: string;
+  sanitizedDetails: string;
 };
+
+export type SavedEvent = Pick<
+  Event,
+  "id" | "name" | "location" | "date" | "normalizedCity"
+>;
 
 export type MapEvent = Pick<
   Event,
@@ -62,12 +69,6 @@ export type ProfileData = {
   profileImageUrl: string;
 };
 
-export type PollCounts = {
-  yesCount: number;
-  noCount: number;
-  totalCount: number;
-};
-
 export type ApiResponse<T = unknown> = {
   success: boolean;
   data?: T;
@@ -80,17 +81,9 @@ export type ApiResponse<T = unknown> = {
 
 export type CityCoordinates = Record<string, LatLng>;
 
-import { EVENT_CATEGORIES, NEWS_CATEGORIES } from "./constants";
-
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
 export type EventsByTab = Record<EventCategory, Event[]>;
-
-export type MicFinderData = {
-  events: Event[];
-  cityCoordinates: CityCoordinates;
-  eventsByTab: EventsByTab;
-};
 
 export type GoogleTimestamp =
   | string

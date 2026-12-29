@@ -1,5 +1,4 @@
 import { NextRequest } from "next/server";
-import { getServerDb } from "@/app/lib/firebase-admin";
 import { jsonResponse } from "@/app/lib/auth-helpers";
 import type { LatLng, EventSubmission, StoredEvent } from "@/app/lib/types";
 import { COLLECTIONS, GEOCODE_API_URL } from "@/app/lib/constants";
@@ -161,15 +160,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let coords: LatLng | undefined;
-    let collection: string = COLLECTIONS.events;
-
-    try {
-      coords = await geocodeAddress(eventData.location);
-    } catch {
-      // Geocoding failure — route to manual review without logging
-      collection = COLLECTIONS.eventsManualReview;
-    }
+    const [{ getServerDb }, coords] = await Promise.all([
+      import("@/app/lib/firestore"),
+      geocodeAddress(eventData.location).catch(() => undefined),
+    ]);
+    const collection = coords
+      ? COLLECTIONS.events
+      : COLLECTIONS.eventsManualReview;
 
     const storedEvent: StoredEvent = {
       ...eventData,

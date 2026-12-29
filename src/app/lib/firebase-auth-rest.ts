@@ -1,8 +1,17 @@
-export type FirebaseAuthError = {
+import "server-only";
+
+import { jsonResponse } from "./auth-helpers";
+import {
+  createSessionCookieFromIdToken,
+  setSessionCookie,
+} from "./auth-session";
+import { getServerAuth } from "./firebase-admin";
+
+type FirebaseAuthError = {
   error: { message?: string };
 };
 
-export function mapFirebaseAuthErrorCode(code?: string): string {
+function mapFirebaseAuthErrorCode(code?: string): string {
   switch (code) {
     case "EMAIL_EXISTS":
       return "auth/email-already-in-use";
@@ -27,10 +36,10 @@ export function mapFirebaseAuthErrorCode(code?: string): string {
   }
 }
 
-export async function callIdentityToolkit<T>(
-  endpoint: string,
-  body: Record<string, unknown>,
-): Promise<T> {
+async function callIdentityToolkit(
+  endpoint: "accounts:signInWithPassword" | "accounts:signUp",
+  body: { email: string; password: string; returnSecureToken: true },
+): Promise<{ idToken: string }> {
   const apiKey = process.env.FIREBASE_API_KEY;
   if (!apiKey) {
     throw new Error("Missing FIREBASE_API_KEY environment variable");
@@ -55,5 +64,44 @@ export async function callIdentityToolkit<T>(
     throw err;
   }
 
-  return (await res.json()) as T;
+  return res.json();
+}
+
+export async function handlePasswordAuth(
+  request: Request,
+  mode: "login" | "signup",
+) {
+  try {
+    const { email, password } = (await request.json()) as {
+      email?: string;
+      password?: string;
+    };
+    if (!email || !password) {
+      return jsonResponse(
+        { success: false, error: "Email and password are required" },
+        400,
+      );
+    }
+
+    const { idToken } = await callIdentityToolkit(
+      mode === "login" ? "accounts:signInWithPassword" : "accounts:signUp",
+      { email, password, returnSecureToken: true },
+    );
+    const sessionCookie = await createSessionCookieFromIdToken(
+      idToken,
+      getServerAuth(),
+    );
+    const response = jsonResponse({ success: true });
+    setSessionCookie(response, sessionCookie);
+    return response;
+  } catch (error) {
+    const errorCode =
+      typeof error === "object" && error !== null && "code" in error
+        ? String(error.code)
+        : "auth/unknown";
+    return jsonResponse(
+      { success: false, errorCode },
+      mode === "login" ? 401 : 400,
+    );
+  }
 }

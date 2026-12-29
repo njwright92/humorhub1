@@ -28,12 +28,16 @@ function EventCard({
           <span aria-hidden="true">ℹ️ </span>
           Details:
         </strong>
-        <span
-          className="block leading-relaxed wrap-break-word [&_a]:text-blue-400"
-          dangerouslySetInnerHTML={{
-            __html: event.sanitizedDetails ?? event.details,
-          }}
-        />
+        {typeof event.sanitizedDetails === "string" ? (
+          <span
+            className="block leading-relaxed wrap-break-word [&_a]:text-blue-400"
+            dangerouslySetInnerHTML={{ __html: event.sanitizedDetails }}
+          />
+        ) : (
+          <span className="block leading-relaxed wrap-break-word">
+            {event.details}
+          </span>
+        )}
       </p>
       <button
         type="button"

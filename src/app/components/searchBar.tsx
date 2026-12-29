@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "./ToastContext";
 import { useSession } from "./SessionContext";
 import CloseIcon from "./CloseIcon";
-import { CITIES_CACHE_KEY } from "../lib/constants";
+import { useCities } from "../lib/hooks/useCities";
 
 const INPUT_ID = "search-input";
 const POPOVER_ID = "site-search-popover";
@@ -35,54 +35,46 @@ type Suggestion =
   | { type: "page"; label: string; page: PageItem }
   | { type: "city"; label: string; city: string };
 
+function getSuggestions(term: string, cities: string[]): Suggestion[] {
+  const q = term.trim().toLowerCase();
+  if (q.length < 2) return [];
+
+  const r: Suggestion[] = [];
+
+  if (["login", "sign in", "sign up"].includes(q))
+    r.push({ type: "action", label: "Login / Sign Up" });
+
+  if (KEYWORDS_TO_MICFINDER.has(q))
+    r.push({ type: "page", label: "Mic Finder", page: PAGES[0] });
+
+  for (const p of PAGES)
+    if (p.label.toLowerCase().startsWith(q))
+      r.push({ type: "page", label: p.label, page: p });
+
+  let c = 0;
+  for (const city of cities) {
+    if (c >= 5) break;
+    if (city.toLowerCase().startsWith(q)) {
+      r.push({ type: "city", label: city, city });
+      c++;
+    }
+  }
+  return r;
+}
+
 const SuggestionList = memo(function SuggestionList({
-  deferredSearchTerm,
-  cities,
+  suggestions,
   activeIndex,
   onExecute,
   onHoverIndex,
-  onSuggestionsChange,
-  isModal = false,
+  isModal,
 }: {
-  deferredSearchTerm: string;
-  cities: string[];
+  suggestions: Suggestion[];
   activeIndex: number;
   onExecute: (sug: Suggestion) => void;
   onHoverIndex: (idx: number) => void;
-  onSuggestionsChange: (sugs: Suggestion[]) => void;
-  isModal?: boolean;
+  isModal: boolean;
 }) {
-  const suggestions = useMemo<Suggestion[]>(() => {
-    const q = deferredSearchTerm.trim().toLowerCase();
-    if (q.length < 2) return [];
-
-    const r: Suggestion[] = [];
-
-    if (["login", "sign in", "sign up"].includes(q))
-      r.push({ type: "action", label: "Login / Sign Up" });
-
-    if (KEYWORDS_TO_MICFINDER.has(q))
-      r.push({ type: "page", label: "Mic Finder", page: PAGES[0] });
-
-    for (const p of PAGES)
-      if (p.label.toLowerCase().startsWith(q))
-        r.push({ type: "page", label: p.label, page: p });
-
-    let c = 0;
-    for (const city of cities) {
-      if (c >= 5) break;
-      if (city.toLowerCase().startsWith(q)) {
-        r.push({ type: "city", label: city, city });
-        c++;
-      }
-    }
-    return r;
-  }, [deferredSearchTerm, cities]);
-
-  useEffect(() => {
-    onSuggestionsChange(suggestions);
-  }, [suggestions, onSuggestionsChange]);
-
   if (!suggestions.length) return null;
 
   return (
@@ -134,18 +126,19 @@ export default function SearchBar({
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  const [cities, setCities] = useState<string[]>([]);
+  const cities = useCities({ enabled: isOpen, refresh: false });
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-
   const deferredTerm = useDebouncedValue(searchTerm, 250);
+  const suggestions = useMemo(
+    () => (isOpen ? getSuggestions(deferredTerm, cities) : []),
+    [isOpen, deferredTerm, cities],
+  );
   const isModal = !canExpandSearch;
 
   const close = useCallback(() => {
     setSearchTerm("");
     setIsOpen(false);
     setActiveIndex(-1);
-    setSuggestions([]);
   }, []);
 
   const go = useCallback(
@@ -243,37 +236,6 @@ export default function SearchBar({
   );
 
   useEffect(() => {
-    if (!isOpen || cities.length) return;
-    let mounted = true;
-    (async () => {
-      try {
-        const cached = sessionStorage.getItem(CITIES_CACHE_KEY);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (mounted && Array.isArray(parsed) && parsed.length) {
-            setCities(parsed);
-            return;
-          }
-        }
-        const res = await fetch("/api/cities");
-        if (!res.ok) return;
-        const { cities: data } = (await res.json()) as { cities?: unknown };
-        if (mounted && Array.isArray(data)) {
-          const valid = data.filter((c): c is string => typeof c === "string");
-          setCities(valid);
-          if (valid.length)
-            sessionStorage.setItem(CITIES_CACHE_KEY, JSON.stringify(valid));
-        }
-      } catch {
-        // Swallow fetch errors to avoid leaking internals
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, [isOpen, cities.length]);
-
-  useEffect(() => {
     if (!isOpen) return;
     const handler = (e: MouseEvent) => {
       if (!formRef.current?.contains(e.target as Node)) close();
@@ -293,12 +255,10 @@ export default function SearchBar({
 
   const suggestionList = (
     <SuggestionList
-      deferredSearchTerm={deferredTerm}
-      cities={cities}
+      suggestions={suggestions}
       activeIndex={activeIndex}
       onExecute={exec}
       onHoverIndex={setActiveIndex}
-      onSuggestionsChange={setSuggestions}
       isModal={isModal}
     />
   );

@@ -5,6 +5,7 @@ import {
   useContext,
   useState,
   useCallback,
+  useMemo,
   useRef,
   useEffect,
   type ReactNode,
@@ -46,24 +47,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const clearExistingTimeout = useCallback(() => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
-    }
+  const showToast = useCallback((msg: string, type: ToastType) => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setToast({ msg, type });
+    timeoutRef.current = setTimeout(() => setToast(null), 3000);
   }, []);
 
-  const showToast = useCallback(
-    (msg: string, type: ToastType) => {
-      clearExistingTimeout();
-      setToast({ msg, type });
-      timeoutRef.current = setTimeout(() => setToast(null), 3000);
-    },
-    [clearExistingTimeout],
-  );
+  const value = useMemo(() => ({ showToast }), [showToast]);
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={value}>
       {children}
       {toast && (
         <div

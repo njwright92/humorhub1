@@ -4,7 +4,7 @@ import type { NewsArticle, NewsCategory } from "../lib/types";
 
 type ArticleCardProps = {
   article: NewsArticle;
-  priority: boolean;
+  preload: boolean;
 };
 
 type NewsClientProps = {
@@ -14,7 +14,7 @@ type NewsClientProps = {
   selectedSubcategory: string;
 };
 
-function ArticleCard({ article, priority }: ArticleCardProps) {
+function ArticleCard({ article, preload }: ArticleCardProps) {
   return (
     <article className="card-muted group flex h-full flex-col transition-all hover:-translate-y-1 hover:border-amber-700 hover:shadow-xl hover:shadow-amber-700">
       <figure className="relative h-48 w-full overflow-hidden rounded-t-xl bg-stone-900">
@@ -25,7 +25,7 @@ function ArticleCard({ article, priority }: ArticleCardProps) {
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
             className="object-cover transition-transform group-hover:scale-105"
-            priority={priority}
+            preload={preload}
           />
         ) : (
           <div className="grid h-full place-content-center text-4xl text-stone-400 opacity-30">
@@ -91,7 +91,7 @@ export default function NewsClient({
         <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {articles.map((a, i) => (
             <li key={a.uuid}>
-              <ArticleCard article={a} priority={i === 0} />
+              <ArticleCard article={a} preload={i === 0} />
             </li>
           ))}
         </ul>

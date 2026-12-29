@@ -64,9 +64,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [pendingRedirect, setPendingRedirectState] = useState<string | null>(
     () => {
       try {
-        return typeof window === "undefined"
-          ? null
-          : window.sessionStorage.getItem(PENDING_REDIRECT_CACHE_KEY);
+        if (typeof window === "undefined") return null;
+        const path = window.sessionStorage.getItem(PENDING_REDIRECT_CACHE_KEY);
+        // Only resume routes that can open the sign-in prompt.
+        return path === "/News" || path === "/Profile" ? path : null;
       } catch {
         return null;
       }

@@ -24,7 +24,6 @@ export function useProtectedNavigation({
     session,
     refreshSession,
     setSignedIn,
-    isAuthModalOpen,
     setIsAuthModalOpen,
     pendingRedirect,
     setPendingRedirect,
@@ -86,8 +85,6 @@ export function useProtectedNavigation({
   }, []);
 
   return {
-    isAuthModalOpen,
-    setIsAuthModalOpen,
     requireAuth,
     handleLoginSuccess,
     preloadAuthModal,

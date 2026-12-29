@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { Suspense } from "react";
 import NewsClient from "./NewsClient";
 import AuthGatePrompt from "../components/AuthGatePrompt";
 import { fetchNewsArticles } from "@/app/lib/data/news";
-import { getServerAuth } from "@/app/lib/firebase-admin";
-import { SESSION_COOKIE_NAME } from "@/app/lib/auth-session";
+import { requireUserId } from "@/app/actions/shared";
 import type { NewsCategory } from "@/app/lib/types";
 import NewsFilters, { NEWS_SUBCATEGORIES } from "./NewsFilters";
 
@@ -52,18 +50,6 @@ function NewsSkeleton() {
   );
 }
 
-async function canAccessNews() {
-  const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!sessionCookie) return false;
-  try {
-    await getServerAuth().verifySessionCookie(sessionCookie);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 async function NewsContent({
   resolvedCategory,
   subcategory,
@@ -84,7 +70,7 @@ async function NewsContent({
 }
 
 export default async function NewsPage({ searchParams }: NewsPageProps) {
-  if (!(await canAccessNews())) {
+  if (!(await requireUserId())) {
     return (
       <main className="page-shell text-center">
         <NewsHeader />

@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getServerDb } from "@/app/lib/firebase-admin";
 import { COLLECTIONS } from "@/app/lib/constants";
 import { requireUserId, type ActionResult } from "./shared";
 
@@ -21,6 +20,7 @@ export async function updateProfile(payload: {
   }
 
   try {
+    const { getServerDb } = await import("@/app/lib/firestore");
     const db = getServerDb();
     await db
       .collection(COLLECTIONS.users)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -83,7 +83,7 @@ export default function MobileNav() {
     };
   }, []);
 
-  const close = () => setMenuOpen(false);
+  const close = useCallback(() => setMenuOpen(false), []);
   const isSignedIn = session.status === "ready" && session.signedIn;
 
   return (
@@ -123,7 +123,7 @@ export default function MobileNav() {
                 transform: "scale(calc(1 - 0.3333 * var(--shrink)))",
                 transformOrigin: "left center",
               }}
-              priority
+              fetchPriority="high"
             />
           </Link>
 

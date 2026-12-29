@@ -6,7 +6,7 @@ import { useToast } from "../components/ToastContext";
 import { deleteSavedEvent } from "@/app/actions/events";
 import { updateProfile } from "@/app/actions/profile";
 import { useSession } from "@/app/components/SessionContext";
-import type { Event, ProfileData } from "@/app/lib/types";
+import type { SavedEvent, ProfileData } from "@/app/lib/types";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import ProfileSidebar from "./ProfileSidebar";
 import SavedEventsPanel from "./SavedEventsPanel";
@@ -16,7 +16,7 @@ export default function ProfileClient({
   initialSavedEvents,
 }: {
   initialProfile: ProfileData;
-  initialSavedEvents: Event[];
+  initialSavedEvents: SavedEvent[];
 }) {
   const { showToast } = useToast();
   const router = useRouter();

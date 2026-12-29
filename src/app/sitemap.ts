@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
 import { unstable_cache } from "next/cache";
-import { getServerDb } from "@/app/lib/firebase-admin";
 import { COLLECTIONS } from "@/app/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +22,12 @@ const STATIC_ROUTES: Array<{
 
 const getCachedCities = unstable_cache(
   async () => {
+    const { getServerDb } = await import("@/app/lib/firestore");
     const db = getServerDb();
-    const snapshot = await db.collection(COLLECTIONS.cities).get();
+    const snapshot = await db
+      .collection(COLLECTIONS.cities)
+      .select("city")
+      .get();
 
     return snapshot.docs
       .map((doc) => doc.data()?.city as string | undefined)

@@ -22,10 +22,10 @@ const rateLimitStore =
   globalThis.__humorHubRateLimitStore ??
   (globalThis.__humorHubRateLimitStore = new Map());
 
-export function getClientIp(request: Pick<Request, "headers">): string {
+function getClientIp(request: Pick<Request, "headers">): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    const firstIp = forwarded.split(",")[0]?.trim();
+    const firstIp = forwarded.split(",", 1)[0]?.trim();
     if (firstIp) return firstIp;
   }
 
@@ -68,32 +68,12 @@ export function checkRateLimit(
   const existing = rateLimitStore.get(clientKey);
 
   if (!existing || existing.resetAt <= now) {
-    rateLimitStore.set(clientKey, {
-      count: 1,
-      resetAt: now + windowMs,
-    });
-
-    return {
-      allowed: true,
-      remaining: Math.max(0, maxRequests - 1),
-      retryAfterMs: 0,
-    } as const;
+    rateLimitStore.set(clientKey, { count: 1, resetAt: now + windowMs });
+  } else if (existing.count >= maxRequests) {
+    return { allowed: false, retryAfterMs: existing.resetAt - now } as const;
+  } else {
+    existing.count += 1;
   }
 
-  if (existing.count >= maxRequests) {
-    return {
-      allowed: false,
-      remaining: 0,
-      retryAfterMs: Math.max(0, existing.resetAt - now),
-    } as const;
-  }
-
-  existing.count += 1;
-  rateLimitStore.set(clientKey, existing);
-
-  return {
-    allowed: true,
-    remaining: Math.max(0, maxRequests - existing.count),
-    retryAfterMs: 0,
-  } as const;
+  return { allowed: true } as const;
 }

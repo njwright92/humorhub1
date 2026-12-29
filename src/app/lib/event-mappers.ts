@@ -7,14 +7,6 @@ import {
 } from "./utils";
 import { sanitizeHtml } from "./sanitizeHtml";
 
-type MapOptions = {
-  includeDerivedDates: boolean;
-};
-
-const DEFAULT_OPTIONS: MapOptions = {
-  includeDerivedDates: false,
-};
-
 function toString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -24,20 +16,10 @@ function toNumber(value: unknown): number {
 }
 
 function toBoolean(value: unknown): boolean {
-  if (value === true) return true;
-  if (value === false) return false;
-  if (value === "true") return true;
-  if (value === "false") return false;
-  if (value === 1) return true;
-  if (value === 0) return false;
-  return false;
+  return value === true || value === "true" || value === 1;
 }
 
-export function buildEventFromData(
-  id: string,
-  data: EventData,
-  options: MapOptions = DEFAULT_OPTIONS,
-): Event {
+export function buildEventFromData(id: string, data: EventData): Event {
   const name = toString(data.name);
   const location = toString(data.location);
   const date = toString(data.date);
@@ -48,18 +30,8 @@ export function buildEventFromData(
   const isSpokaneClub = location.includes(SPOKANE_COMEDY_CLUB);
   const normalizedCity = extractCityFromLocation(location);
 
-  let recurringDow: number | null = null;
-  let dateMs: number | null = null;
-
-  if (options.includeDerivedDates) {
-    if (isRecurring && date) {
-      recurringDow = DAY_MAP[date] ?? null;
-    }
-
-    if (!isRecurring && date) {
-      dateMs = parseEventDate(date)?.getTime() ?? null;
-    }
-  }
+  const recurringDow = isRecurring && date ? (DAY_MAP[date] ?? null) : null;
+  const dateMs = isRecurring ? null : (parseEventDate(date)?.getTime() ?? null);
 
   const googleTimestamp = data.googleTimestamp as GoogleTimestamp;
 

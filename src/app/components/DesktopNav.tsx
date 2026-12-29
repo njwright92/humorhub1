@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, memo, useState, useEffect } from "react";
+import { memo, useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSession } from "./SessionContext";
@@ -75,10 +75,6 @@ export default function DesktopNav() {
     setMounted(true);
   }, []);
 
-  const ensureAuthListener = useCallback(() => {
-    preloadAuthModal();
-  }, [preloadAuthModal]);
-
   const isUserSignedIn =
     session.status === "ready" && session.signedIn === true;
 
@@ -92,7 +88,6 @@ export default function DesktopNav() {
             width={80}
             height={80}
             className="my-2 rounded-full shadow-xl"
-            sizes="(min-width: 768px) 168px, 128px"
             quality={70}
           />
         </Link>
@@ -115,8 +110,8 @@ export default function DesktopNav() {
             <button
               key={label}
               type="button"
-              onMouseEnter={ensureAuthListener}
-              onFocus={ensureAuthListener}
+              onMouseEnter={preloadAuthModal}
+              onFocus={preloadAuthModal}
               onClick={() => void requireAuth(protectedPath, label)}
               aria-label={label}
               className="nav-item"
@@ -139,8 +134,8 @@ export default function DesktopNav() {
         <div className="mt-16 text-stone-900">
           <button
             type="button"
-            onMouseEnter={ensureAuthListener}
-            onFocus={ensureAuthListener}
+            onMouseEnter={preloadAuthModal}
+            onFocus={preloadAuthModal}
             onClick={() => void requireAuth("/Profile", "Sign In")}
             aria-label="Sign In / Sign Up"
             className="nav-item group relative"

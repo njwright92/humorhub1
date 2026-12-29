@@ -52,6 +52,7 @@ function toSafeHref(attributes: string) {
 
 export function sanitizeHtml(html: string) {
   if (typeof html !== "string" || html.length === 0) return "";
+  if (!html.includes("<")) return escapeHtml(html);
 
   const source = html
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
@@ -88,9 +89,7 @@ export function sanitizeHtml(html: string) {
       continue;
     }
 
-    sanitized += SELF_CLOSING_TAGS.has(tagName)
-      ? `<${tagName}>`
-      : `<${tagName}>`;
+    sanitized += `<${tagName}>`;
   }
 
   sanitized += escapeHtml(source.slice(lastIndex));

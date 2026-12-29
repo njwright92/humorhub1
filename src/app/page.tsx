@@ -29,7 +29,7 @@ export default function Home() {
         <DonationBanner />
       </> */}
 
-      <SectionCard id="mics" title="Mic Finder!" variant="spaced">
+      <SectionCard id="mics" title="Mic Finder!">
         <div className={featureLeft}>
           <div>
             <h3 className="mb-1 text-xl">Looking for your next Mic?</h3>
@@ -40,13 +40,7 @@ export default function Home() {
           </div>
           <figure className={featureImageRight}>
             <Link href="/mic-finder">
-              <RoundImage
-                src="/mf.webp"
-                alt="Mic Finder"
-                width={168}
-                height={168}
-                interactive
-              />
+              <RoundImage src="/mf.webp" alt="Mic Finder" />
             </Link>
           </figure>
           <EventForm />
@@ -70,13 +64,7 @@ export default function Home() {
             </p>
           </div>
           <figure className={featureImageLeft}>
-            <RoundImage
-              src="/newsy1.webp"
-              alt="News"
-              width={168}
-              height={168}
-              interactive
-            />
+            <RoundImage src="/newsy1.webp" alt="News" />
           </figure>
           <span className="primary-cta-right">Topical?</span>
         </ProtectedRouteButton>
@@ -95,13 +83,7 @@ export default function Home() {
             </p>
           </div>
           <figure className={featureImageRight}>
-            <RoundImage
-              src="/profile1.webp"
-              alt="Profile"
-              width={168}
-              height={168}
-              interactive
-            />
+            <RoundImage src="/profile1.webp" alt="Profile" />
           </figure>
           <span className="primary-cta-left">Visit Your Profile</span>
         </ProtectedRouteButton>
@@ -116,13 +98,7 @@ export default function Home() {
             </p>
           </div>
           <figure className={featureImageLeft}>
-            <RoundImage
-              src="/contact1.webp"
-              alt="Contact"
-              width={168}
-              height={168}
-              interactive
-            />
+            <RoundImage src="/contact1.webp" alt="Contact" />
           </figure>
           <span className="primary-cta-right">Contact Us</span>
         </Link>
@@ -137,13 +113,7 @@ export default function Home() {
             </p>
           </div>
           <figure className={featureImageRight}>
-            <RoundImage
-              src="/about1.webp"
-              alt="About"
-              width={168}
-              height={168}
-              interactive
-            />
+            <RoundImage src="/about1.webp" alt="About" />
           </figure>
           <span className="primary-cta-left">About Us</span>
         </Link>

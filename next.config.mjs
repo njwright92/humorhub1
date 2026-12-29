@@ -3,6 +3,7 @@
 const nextConfig = {
   reactStrictMode: true,
   compress: true,
+  poweredByHeader: false,
 
   async rewrites() {
     const firebaseAuthOrigin = `https://${process.env.FIREBASE_PROJECT_ID}.firebaseapp.com`;
