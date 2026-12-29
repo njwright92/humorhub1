@@ -24,7 +24,7 @@ function completeGoogleRedirect(): Promise<boolean> {
 }
 
 export default function AuthModalHost() {
-  const { isAuthModalOpen, setIsAuthModalOpen } = useSession();
+  const { isAuthModalOpen, setIsAuthModalOpen, refreshSession } = useSession();
   const { handleLoginSuccess } = useProtectedNavigation();
   const { showToast } = useToast();
 
@@ -32,19 +32,24 @@ export default function AuthModalHost() {
     let active = true;
 
     void completeGoogleRedirect()
-      .then((signedIn) => {
+      .then(async (signedIn) => {
+        const session = await refreshSession();
         if (!active || !signedIn) return;
+        if (!session.signedIn) {
+          throw new Error("Google sign-in session was not established.");
+        }
         showToast("Google sign-in successful!", "success");
         handleLoginSuccess();
       })
       .catch(() => {
         if (active) showToast("Google sign-in failed.", "error");
+        void refreshSession();
       });
 
     return () => {
       active = false;
     };
-  }, [handleLoginSuccess, showToast]);
+  }, [handleLoginSuccess, refreshSession, showToast]);
 
   if (!isAuthModalOpen) return null;
 

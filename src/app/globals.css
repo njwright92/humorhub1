@@ -1,28 +1,43 @@
 @import "tailwindcss";
 
 @theme {
-  --color-zinc-200: #e8dfd3; /* Country Soil */
+  --color-zinc-200: #e8dfd3; /* Warm Linen */
   --color-amber-700: #d77d48; /* Burnt Tangerine */
   --color-stone-900: #181614; /* Warm Off-Black */
-  --animate-slide-in: slide-in 0.3s forwards;
+
+  --animate-slide-in: slide-in 0.3s ease-out forwards;
+}
+
+@theme inline {
   --font-heading:
-    var(--font-comic-neue), "Chalkboard SE", "Ink Free", "Segoe Print";
-  --font-body: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    var(--font-comic-neue, "Balsamiq Sans"), "Ink Free", "Segoe Print",
+    "comic neue";
+
+  --font-body:
+    var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 @layer base {
   body {
-    @apply bg-stone-900 text-zinc-200 antialiased;
-    font-family: var(--font-body);
+    @apply font-body bg-stone-900 text-zinc-200 antialiased;
   }
 
-  button {
+  button:enabled {
     cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   :is(a, button):focus-visible {
     outline: 2px solid var(--color-zinc-200);
     outline-offset: 2px;
+  }
+  ::selection {
+    background-color: var(--color-amber-700);
+    color: var(--color-stone-900);
   }
 
   h1,
@@ -31,11 +46,10 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-heading);
+    @apply font-heading;
     letter-spacing: 0.025em;
-    font-weight: 800;
-    --tw-text-shadow-color: rgba(35, 26, 20, 0.7);
-    text-shadow: 1px 1px 0px var(--tw-text-shadow-color);
+    font-weight: 700;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
   }
 
   select,
@@ -129,7 +143,7 @@
 
   .primary-cta-left,
   .primary-cta-right {
-    @apply w-72 self-start justify-self-center text-lg md:w-80;
+    @apply w-full max-w-72 self-start justify-self-center text-lg md:max-w-80;
   }
 
   .primary-cta-left {
@@ -170,15 +184,17 @@
   }
 
   .field-dark {
-    @apply w-full rounded-2xl border border-zinc-200 bg-stone-900 p-3 text-zinc-200 placeholder:text-stone-500 focus:border-amber-700 focus:ring-2 focus:ring-amber-700/50;
+    @apply w-full rounded-2xl border border-zinc-200 bg-stone-900 p-3 text-zinc-200 placeholder:text-stone-400 focus:border-amber-700 focus:ring-2 focus:ring-amber-700/50;
     box-shadow: 2px 2px 0px 0px rgba(0, 0, 0, 0.15);
     min-height: 2.75rem;
     line-height: 1.25;
   }
+
   .round-image {
-    @apply h-32 w-32 rounded-2xl border-2 border-zinc-700 object-contain md:h-42 md:w-42;
+    @apply size-32 rounded-2xl border-2 border-zinc-700 bg-zinc-200 object-cover object-center p-1 md:size-42;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   }
+
   .round-image:hover {
     @apply border-amber-700;
   }
@@ -251,5 +267,16 @@
   100% {
     transform: translateX(0);
     opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -43,7 +43,6 @@ export default function Home() {
               <RoundImage
                 src="/mf.webp"
                 alt="Mic Finder"
-                className="bg-zinc-200 p-1"
                 width={168}
                 height={168}
                 interactive
@@ -74,7 +73,6 @@ export default function Home() {
             <RoundImage
               src="/newsy1.webp"
               alt="News"
-              className="bg-zinc-200 p-1"
               width={168}
               height={168}
               interactive

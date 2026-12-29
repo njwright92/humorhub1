@@ -21,7 +21,7 @@ export async function createServerSession(idToken: string): Promise<void> {
 export async function getSession(): Promise<SessionInfo> {
   try {
     const res = await fetch("/api/auth/session", {
-      next: { revalidate: 60 },
+      next: { revalidate: 240 },
       credentials: "include",
     });
     const data = (await res.json()) as {

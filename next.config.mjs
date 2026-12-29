@@ -4,6 +4,20 @@ const nextConfig = {
   reactStrictMode: true,
   compress: true,
 
+  async rewrites() {
+    const firebaseAuthOrigin = `https://${process.env.FIREBASE_PROJECT_ID}.firebaseapp.com`;
+    return [
+      {
+        source: "/__/auth/:path*",
+        destination: `${firebaseAuthOrigin}/__/auth/:path*`,
+      },
+      {
+        source: "/__/firebase/init.json",
+        destination: `${firebaseAuthOrigin}/__/firebase/init.json`,
+      },
+    ];
+  },
+
   compiler: {
     removeConsole: true,
   },
