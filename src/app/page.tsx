@@ -41,13 +41,12 @@ export default function Home() {
           <figure className={featureImageRight}>
             <Link href="/mic-finder">
               <RoundImage
-                src="/favicon.ico"
+                src="/mf.webp"
                 alt="Mic Finder"
                 className="bg-zinc-200 p-1"
                 width={168}
                 height={168}
                 interactive
-                priority
               />
             </Link>
           </figure>
@@ -73,13 +72,12 @@ export default function Home() {
           </div>
           <figure className={featureImageLeft}>
             <RoundImage
-              src="/newsy.webp"
+              src="/newsy1.webp"
               alt="News"
               className="bg-zinc-200 p-1"
               width={168}
               height={168}
               interactive
-              priority
             />
           </figure>
           <span className="primary-cta-right">Topical?</span>
@@ -100,7 +98,7 @@ export default function Home() {
           </div>
           <figure className={featureImageRight}>
             <RoundImage
-              src="/profile.webp"
+              src="/profile1.webp"
               alt="Profile"
               width={168}
               height={168}
@@ -121,7 +119,7 @@ export default function Home() {
           </div>
           <figure className={featureImageLeft}>
             <RoundImage
-              src="/contact.webp"
+              src="/contact1.webp"
               alt="Contact"
               width={168}
               height={168}
@@ -142,7 +140,7 @@ export default function Home() {
           </div>
           <figure className={featureImageRight}>
             <RoundImage
-              src="/about.webp"
+              src="/about1.webp"
               alt="About"
               width={168}
               height={168}
